@@ -1,0 +1,9 @@
+title: helloworld_claude
+description: A sandbox for learning to build things with Claude Code
+theme: jekyll-theme-cayman
+
+# Files that are part of the project but not the website
+exclude:
+  - nginx/
+  - serve.sh
+  - .remember/
