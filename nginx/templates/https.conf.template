@@ -1,0 +1,41 @@
+# HTTPS mode. Generated into run/site.conf by serve.sh.
+# Placeholders: __DOMAIN__ __HTTP_PORT__ __HTTPS_PORT__ __CERT_DIR__
+
+# --- Plain HTTP: only redirects to HTTPS ------------------------------------
+server {
+    listen 127.0.0.1:__HTTP_PORT__ default_server;
+    server_name _;
+    return 444;                                   # unknown hostnames: no reply
+}
+
+server {
+    listen 127.0.0.1:__HTTP_PORT__;
+    server_name __DOMAIN__ hello.test localhost;
+    return 301 https://__DOMAIN__:__HTTPS_PORT__$request_uri;
+}
+
+# --- HTTPS -------------------------------------------------------------------
+# Catch-all: refuse the TLS handshake for any other hostname, so the
+# certificate isn't handed to scanners hitting the bare IP.
+server {
+    listen 127.0.0.1:__HTTPS_PORT__ ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 127.0.0.1:__HTTPS_PORT__ ssl;
+    http2 on;
+    server_name __DOMAIN__;
+
+    ssl_certificate     __CERT_DIR__/live/__DOMAIN__/fullchain.pem;
+    ssl_certificate_key __CERT_DIR__/live/__DOMAIN__/privkey.pem;
+    include snippets/tls.conf;
+
+    # HSTS: browsers will only ever use HTTPS for this host for 1 year.
+    # (No "preload": that's a near-permanent commitment for a sandbox.)
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    include snippets/security-headers.conf;
+
+    include snippets/static-site.conf;
+}

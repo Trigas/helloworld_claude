@@ -1,0 +1,17 @@
+# HTTP-only mode (no certificate). Generated into run/site.conf by serve.sh.
+# Placeholders: __HTTP_PORT__
+
+# Catch-all: requests for any other hostname are dropped without a reply.
+server {
+    listen 127.0.0.1:__HTTP_PORT__ default_server;
+    server_name _;
+    return 444;
+}
+
+server {
+    listen 127.0.0.1:__HTTP_PORT__;
+    server_name hello.test localhost;
+
+    include snippets/security-headers.conf;
+    include snippets/static-site.conf;
+}

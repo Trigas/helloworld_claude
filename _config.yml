@@ -6,4 +6,6 @@ theme: jekyll-theme-cayman
 exclude:
   - nginx/
   - serve.sh
+  - cert.sh
+  - scripts/
   - .remember/

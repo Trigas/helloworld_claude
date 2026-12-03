@@ -2,11 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hello, World!</title>
-  <style>
-    body { font-family: system-ui, sans-serif; display: grid; place-items: center; height: 100vh; margin: 0; background: #f5f5f5; }
-    h1 { font-size: 3rem; color: #222; }
-  </style>
+  <!-- CSS lives in a file (no inline styles) so the Content-Security-Policy can stay strict -->
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <h1>Hello, World!</h1>
