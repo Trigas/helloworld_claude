@@ -1,0 +1,4 @@
+nginx/logs/
+nginx/run/
+.DS_Store
+.remember/
