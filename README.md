@@ -42,6 +42,17 @@ Then:
 ./serve.sh stop
 ```
 
+## Keeping the repo in sync
+
+Always check the repo state and sync with GitHub regularly — before starting work and after each change:
+
+```bash
+git status                 # anything uncommitted?
+git pull --rebase          # get the latest from GitHub
+git add -A && git commit -m "describe the change"
+git push                   # send it to GitHub
+```
+
 ## Notes
 
 - Consider running `/init` inside Claude Code to generate a `CLAUDE.md` with project context.
