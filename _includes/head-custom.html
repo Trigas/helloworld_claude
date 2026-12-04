@@ -1,19 +1,4 @@
-<!-- Draw ```mermaid code blocks as diagrams on the GitHub Pages site
-     (github.com renders them natively; Jekyll does not).
-     Pinned version: upgrade on purpose only. -->
-<script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs";
-
-  for (const block of document.querySelectorAll("div.language-mermaid, pre > code.language-mermaid")) {
-    const host = block.tagName === "CODE" ? block.parentElement : block;
-    const diagram = document.createElement("div");
-    diagram.className = "mermaid";
-    diagram.textContent = block.textContent;
-    host.replaceWith(diagram);
-  }
-  mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
-  await mermaid.run({ querySelector: ".mermaid" });
-</script>
-<style>
-  .mermaid { margin: 1.5rem 0; text-align: center; overflow-x: auto; }
-</style>
+<!-- Added to <head> by the Cayman theme. -->
+<link rel="stylesheet" href="{{ '/assets/css/layout.css' | relative_url }}">
+<script type="module" src="{{ '/assets/js/layout.js' | relative_url }}"></script>
+<script type="module" src="{{ '/assets/js/mermaid-init.js' | relative_url }}"></script>
