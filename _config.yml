@@ -8,4 +8,5 @@ exclude:
   - serve.sh
   - cert.sh
   - scripts/
+  - api/
   - .remember/

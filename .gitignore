@@ -2,3 +2,6 @@ nginx/logs/
 nginx/run/
 .DS_Store
 .remember/
+api/.venv/
+__pycache__/
+.pytest_cache/

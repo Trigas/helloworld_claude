@@ -8,8 +8,9 @@ A small sandbox for learning to build things with [Claude Code](https://claude.c
 | 👋 **Hello World page** on the website | [https://trigas.github.io/helloworld_claude/site/](https://trigas.github.io/helloworld_claude/site/) |
 | 🐙 **Source code** | [https://github.com/Trigas/helloworld_claude](https://github.com/Trigas/helloworld_claude) |
 | 🔒 **Local HTTPS server** (only on the owner's Mac) | [https://trigas-hello.duckdns.org:8443](https://trigas-hello.duckdns.org:8443) |
+| 🌀 **Hidden page**, rendered by Python (only on the owner's Mac) | [https://trigas-hello.duckdns.org:8443/twilight](https://trigas-hello.duckdns.org:8443/twilight) |
 
-It serves a **Hello, World!** page with nginx on this Mac. It works in two modes:
+It serves a **Hello, World!** page with nginx on this Mac, plus a hidden page, `/twilight`, that a small Python app behind nginx renders on every visit. It works in two modes:
 
 - **HTTP:** `http://hello.test:8080`, no setup beyond nginx. Used until a certificate exists.
 - **HTTPS:** `https://<your-name>.duckdns.org:8443`, with a **real, free Let's Encrypt certificate**, so there are no browser warnings, even though the server only runs on your own machine. Once a certificate exists, `http://hello.test:8080` redirects here.
@@ -29,6 +30,7 @@ The project's own installation, on the owner's Mac:
 | **Renew from** | 1 Feb 2027 (`./cert.sh renew`, which does nothing before then) |
 | **DNS** | DuckDNS record `trigas-hello` → `127.0.0.1` |
 | **Verified** | Trusted certificate (verify code 0), TLS 1.3, HTTP/2, `X25519MLKEM768` key exchange |
+| **Python app** | FastAPI + uvicorn (Python 3.12, managed by uv) on a private Unix socket, behind nginx |
 
 `trigas-hello.duckdns.org` points to `127.0.0.1`, which always means "the computer you're on", so the link opens nothing on any other machine. To run your own copy, follow [HTTPS with a real, free certificate](#https-with-a-real-free-certificate) with your own DuckDNS name.
 
@@ -40,10 +42,11 @@ The project's own installation, on the owner's Mac:
 | 3 Dec 2026 | Published on GitHub; GitHub Pages site turned on |
 | 4 Dec 2026 | nginx hardened; HTTPS added with a DuckDNS name and a Let's Encrypt certificate |
 | 4 Dec 2026 | Visual walkthrough diagrams added |
+| 4 Dec 2026 | Python app (uv + FastAPI) behind nginx as a reverse proxy; hidden `/twilight` page |
 
 ## How it was built: a visual walkthrough
 
-Five diagrams explaining what was done and how the pieces fit together. Colours: 🟦 runs on your Mac · 🟪 internet services · 🟩 allowed · 🟥 blocked · 🟨 steps you did yourself.
+Six diagrams explaining what was done and how the pieces fit together. Colours: 🟦 runs on your Mac · 🟪 internet services · 🟩 allowed · 🟥 blocked · 🟨 steps you did yourself.
 
 ### 1 · The steps, in order
 
@@ -72,10 +75,14 @@ flowchart TB
     direction LR
     E1["🦆 DuckDNS name + token"] --> E2["🔁 DNS → 127.0.0.1"] --> E3["🧪 staging cert"] --> E4["🔒 real cert · HTTPS on"]
   end
-  P1 ==> P2 ==> P3 ==> P4 ==> P5
+  subgraph P6["⑥ Python app"]
+    direction LR
+    F1["🐍 uv init · FastAPI"] --> F2["🔀 nginx reverse proxy"] --> F3["🌀 /twilight page · tested"]
+  end
+  P1 ==> P2 ==> P3 ==> P4 ==> P5 ==> P6
   classDef you fill:#fffbeb,stroke:#fbbf24,color:#78350f,stroke-width:1.5px
   classDef claude fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a,stroke-width:1.5px
-  class A1,A2,A3,B2,B3,C1,C2,C3,D1,D2,D3,E2,E3,E4 claude
+  class A1,A2,A3,B2,B3,C1,C2,C3,D1,D2,D3,E2,E3,E4,F1,F2,F3 claude
   class B1,E1 you
 ```
 
@@ -210,26 +217,54 @@ flowchart TB
   class R301,R404 info
 ```
 
+### 6 · The hidden page: nginx as a reverse proxy
+
+nginx serves the ordinary files itself. For `/twilight` it passes the request to the Python app over a private Unix socket, a file only you can open, so the app has no network port at all. The answer goes back through nginx, which adds HTTPS and the security headers.
+
+```mermaid
+%%{init: {"theme":"neo","look":"neo"}}%%
+sequenceDiagram
+  autonumber
+  participant B as 🌐 Browser
+  participant N as ⚙️ nginx :8443
+  participant P as 🐍 Python app<br/>(api.sock)
+  B->>N: GET / (or /style.css)
+  N-->>B: 📄 file from site/, served directly
+  B->>N: GET /twilight
+  Note over N: HTTPS, rate limit,<br/>GET only, exact path
+  N->>P: GET /twilight (via Unix socket)
+  P-->>N: HTML rendered now,<br/>with the current time
+  N-->>B: 🌀 page + security headers
+  Note over B,P: If the app is down, nginx shows<br/>a friendly "not running" page (502)
+```
+
 ## What's inside
 
 ```text
 helloworld_claude/
 ├── README.md                  # this file (also the GitHub Pages home page)
 ├── _config.yml                # Jekyll settings for GitHub Pages
-├── serve.sh                   # start / stop / reload / status / test nginx
+├── serve.sh                   # start / stop / status nginx and the Python app
 ├── cert.sh                    # get and renew the HTTPS certificate
 ├── scripts/common.sh          # settings shared by the two scripts
+├── api/                       # the Python app (a uv project)
+│   ├── pyproject.toml, uv.lock
+│   ├── src/hello_api/
+│   │   ├── app.py             # FastAPI app: /twilight and /api/health
+│   │   └── twilight.html      # the hidden page's template
+│   └── tests/test_app.py      # run with: cd api && uv run pytest
 ├── nginx/
 │   ├── nginx.conf             # main config: limits, timeouts, logging
 │   ├── snippets/
 │   │   ├── tls.conf           # TLS versions, ciphers, key exchange
 │   │   ├── security-headers.conf
-│   │   └── static-site.conf   # what is served, and how
+│   │   ├── static-site.conf   # what is served, and how
+│   │   └── proxy-api.conf     # how requests are passed to the Python app
 │   └── templates/             # the HTTP and HTTPS sites; serve.sh fills them in
-└── site/                      # the web pages
-    ├── index.html
-    ├── 404.html
-    └── style.css
+└── site/                      # the static files nginx serves itself
+    ├── index.html, 404.html, unavailable.html
+    ├── style.css
+    └── twilight.css           # styles for the hidden page
 ```
 
 Stored outside the repo, never committed:
@@ -238,7 +273,8 @@ Stored outside the repo, never committed:
 | --- | --- |
 | `~/.config/helloworld_claude/duckdns.env` | Your DuckDNS name and token (private, `chmod 600`) |
 | `~/.config/helloworld_claude/letsencrypt/` | Your certificate and its private key |
-| `nginx/logs/`, `nginx/run/` | Logs, process file and the generated site config (git-ignored) |
+| `nginx/logs/`, `nginx/run/` | Logs (including `api.log`), process files, the app's socket and the generated site config (git-ignored) |
+| `api/.venv/` | The Python app's environment, created by uv (git-ignored) |
 
 ## Quick start: HTTP
 
@@ -249,6 +285,32 @@ brew install nginx uv
 echo "127.0.0.1 hello.test" | sudo tee -a /etc/hosts    # one time: hostname → this Mac
 ./serve.sh start                                         # → http://hello.test:8080
 ```
+
+`./serve.sh start` also starts the Python app; uv installs its Python and packages on the first run.
+
+## The hidden page: a Python app behind nginx
+
+`/twilight` isn't linked from anywhere. Open it directly and a small Python app answers with a different page: **"Hello World !!! welcome to the twilight zone"**, plus the time it was rendered, so you can see it's generated fresh on each visit.
+
+**Why put nginx in front of Python?** nginx is the only front door. It handles HTTPS, security headers, rate limits and static files, and passes only `/twilight` and `/api/…` to Python. That's how most real web apps and AI services are deployed: the app only has to answer requests, and nginx protects it. See [diagram 6](#6--the-hidden-page-nginx-as-a-reverse-proxy).
+
+| Path | Served by | What |
+| --- | --- | --- |
+| `/`, `/style.css`, … | nginx | Static files from `site/` |
+| `/twilight` | Python, via nginx | The hidden page, rendered on every request (never cached) |
+| `/api/health` | Python, via nginx | `{"status": "ok"}`, used by `./serve.sh status` |
+
+**Working on the app:**
+
+```bash
+cd api
+uv run pytest                 # run the tests
+uv add <package>              # add a dependency
+uv run hello-api              # run it alone on http://127.0.0.1:8000 for quick experiments
+cd .. && ./serve.sh restart-app   # load your changes behind nginx
+```
+
+The app's log is `nginx/logs/api.log`. If the app isn't running, nginx shows a short "not running" page instead of an error.
 
 ## HTTPS with a real, free certificate
 
@@ -307,9 +369,10 @@ Let's Encrypt certificates last 90 days. Renew any time; it only does something 
 
 | Command | What it does |
 | --- | --- |
-| `./serve.sh start` | Start, or reload if already running. HTTPS if a certificate exists, otherwise HTTP |
+| `./serve.sh start` | Start nginx and the Python app, or reload nginx if running. HTTPS if a certificate exists, otherwise HTTP |
 | `./serve.sh start http` / `https` | Force a mode |
-| `./serve.sh stop` / `reload` / `status` | Stop / reload config / show mode and process |
+| `./serve.sh stop` / `reload` / `status` | Stop both / reload nginx config / show mode, processes and app health |
+| `./serve.sh restart-app` | Restart only the Python app, after changing its code |
 | `./serve.sh test` | Check the nginx config without starting |
 | `./cert.sh setup` / `dns` / `issue` / `renew` / `status` | See above |
 
@@ -364,6 +427,16 @@ The CSS is in its own file instead of inline, which is what lets the Content-Sec
 - **No version leak:** the `Server` header and error pages show `nginx` with no version (`server_tokens off`). There are no directory listings, and the 404 page is custom.
 - **No following symlinks to files you don't own:** `disable_symlinks if_not_owner`.
 
+### The Python app
+
+- **No network port:** the app listens on a Unix socket in `nginx/run/` (folder `700`, socket `600`), so only nginx, running as you, can talk to it.
+- **Only exact paths reach it:** `/twilight` (exact match, so `/twilight/anything` is a normal 404) and `/api/…`. Only `GET` and `HEAD` are allowed.
+- **Same protection as the static files:** HTTPS, security headers and rate limits are all applied by nginx in front of it.
+- **Short timeouts:** nginx gives up after 2 s connecting and 10 s waiting, so a stuck app can't tie up the server.
+- **Nothing advertised:** no auto-generated API docs (`/docs` and `/openapi.json` are off) and no `Server` header from the app.
+- **Safe output:** every value put into the page is HTML-escaped, and dynamic pages are sent with `Cache-Control: no-store`.
+- **Installed as a copy, not a link:** `serve.sh` uses `uv sync --no-editable`, so the server runs exactly the synced code. It also avoids a macOS quirk where files under `~/Documents` get a "hidden" flag that Python then skips.
+
 ### Secrets and supply chain
 
 - **The DuckDNS token and the certificate's private key live outside the repo,** readable only by you (`chmod 600` / `700`).
@@ -401,4 +474,4 @@ git push                   # send it to GitHub
 
 - Renew the certificate automatically (a `launchd` job running `./cert.sh renew` weekly)
 - Run the same page in a container with OrbStack
-- Add a small Python API (with uv) behind nginx as a reverse proxy
+- Make `/twilight` call an AI model through the Python app

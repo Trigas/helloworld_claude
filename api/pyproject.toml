@@ -1,0 +1,26 @@
+[project]
+name = "hello-api"
+version = "0.1.0"
+description = "Tiny Python app behind nginx: renders the hidden /twilight page"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.1",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+hello-api = "hello_api:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+# Import the app from src/ directly (independent of how it is installed).
+pythonpath = ["src"]

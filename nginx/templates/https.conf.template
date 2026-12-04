@@ -1,5 +1,11 @@
 # HTTPS mode. Generated into run/site.conf by serve.sh.
-# Placeholders: __DOMAIN__ __HTTP_PORT__ __HTTPS_PORT__ __CERT_DIR__
+# Placeholders: __DOMAIN__ __HTTP_PORT__ __HTTPS_PORT__ __CERT_DIR__ __ROOT__
+
+# The Python app, on a private Unix socket (no network port at all).
+upstream hello_api {
+    server unix:__ROOT__/nginx/run/api.sock;
+    keepalive 4;
+}
 
 # --- Plain HTTP: only redirects to HTTPS ------------------------------------
 server {
