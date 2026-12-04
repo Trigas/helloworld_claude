@@ -2,7 +2,7 @@
 
 A small sandbox for learning to build things with [Claude Code](https://claude.com/claude-code), one small step at a time.
 
-| | |
+| Link | Address |
 | --- | --- |
 | 🌍 **Project website** (GitHub Pages) | **[https://trigas.github.io/helloworld_claude/](https://trigas.github.io/helloworld_claude/)** |
 | 👋 **Hello World page** on the website | [https://trigas.github.io/helloworld_claude/site/](https://trigas.github.io/helloworld_claude/site/) |
@@ -20,7 +20,7 @@ The nginx setup follows current security best practices (see [Security](#securit
 
 The project's own installation, on the owner's Mac:
 
-| | |
+| Item | Value |
 | --- | --- |
 | **Live address** | [https://trigas-hello.duckdns.org:8443](https://trigas-hello.duckdns.org:8443) (works only on the Mac running it) |
 | **Mode** | HTTPS, with HTTP redirecting to it |

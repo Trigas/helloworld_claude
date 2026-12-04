@@ -72,7 +72,6 @@
 @media (min-width: 52rem) {
   .main-content table { display: table; }            /* Cayman uses block: stretch to full width */
 }
-.main-content thead:not(:has(th:not(:empty))) { display: none; }  /* hide empty header rows */
 .main-content pre { overflow-x: auto; }
 
 /* Diagrams: natural size, centred; shrink (never grow) to fit narrow windows.
