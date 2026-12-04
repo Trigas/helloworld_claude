@@ -1,0 +1,6 @@
+// markdownlint settings for this project (used by VS Code and markdownlint-cli2).
+{
+  "default": true,
+  // Long lines are normal in prose, tables and Mermaid diagrams.
+  "MD013": false
+}

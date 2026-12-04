@@ -3,7 +3,7 @@
 A small sandbox for learning to build things with [Claude Code](https://claude.com/claude-code), one small step at a time.
 
 | | |
-|---|---|
+| --- | --- |
 | 🌍 **Project website** (GitHub Pages) | **[https://trigas.github.io/helloworld_claude/](https://trigas.github.io/helloworld_claude/)** |
 | 👋 **Hello World page** on the website | [https://trigas.github.io/helloworld_claude/site/](https://trigas.github.io/helloworld_claude/site/) |
 | 🐙 **Source code** | [https://github.com/Trigas/helloworld_claude](https://github.com/Trigas/helloworld_claude) |
@@ -21,7 +21,7 @@ The nginx setup follows current security best practices (see [Security](#securit
 The project's own installation, on the owner's Mac:
 
 | | |
-|---|---|
+| --- | --- |
 | **Live address** | [https://trigas-hello.duckdns.org:8443](https://trigas-hello.duckdns.org:8443) (works only on the Mac running it) |
 | **Mode** | HTTPS, with HTTP redirecting to it |
 | **Certificate** | Let's Encrypt (issuer `YE2`), ECDSA P-256, for `trigas-hello.duckdns.org` |
@@ -35,7 +35,7 @@ The project's own installation, on the owner's Mac:
 ### History
 
 | Date | Change |
-|---|---|
+| --- | --- |
 | 3 Dec 2026 | Hello World page served by nginx at `http://hello.test:8080` |
 | 3 Dec 2026 | Published on GitHub; GitHub Pages site turned on |
 | 4 Dec 2026 | nginx hardened; HTTPS added with a DuckDNS name and a Let's Encrypt certificate |
@@ -50,7 +50,7 @@ Five diagrams explaining what was done and how the pieces fit together. Colours:
 Claude Code did every blue step. The two amber steps needed you, because they involve signing in to an account.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","clusterBkg":"#0b1220","clusterBorder":"#334155","titleColor":"#38bdf8","edgeLabelBackground":"#1e293b"}}}%%
+%%{init: {"theme":"neo","look":"neo"}}%%
 flowchart TB
   subgraph P1["① Hello World"]
     direction LR
@@ -73,8 +73,8 @@ flowchart TB
     E1["🦆 DuckDNS name + token"] --> E2["🔁 DNS → 127.0.0.1"] --> E3["🧪 staging cert"] --> E4["🔒 real cert · HTTPS on"]
   end
   P1 ==> P2 ==> P3 ==> P4 ==> P5
-  classDef you fill:#451a03,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
-  classDef claude fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
+  classDef you fill:#fffbeb,stroke:#fbbf24,color:#78350f,stroke-width:1.5px
+  classDef claude fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a,stroke-width:1.5px
   class A1,A2,A3,B2,B3,C1,C2,C3,D1,D2,D3,E2,E3,E4 claude
   class B1,E1 you
 ```
@@ -84,7 +84,7 @@ flowchart TB
 Everything that serves the page runs on your Mac. The internet is only used to prove you own the name (DuckDNS and Let's Encrypt) and to publish the code (GitHub). Secrets (pink) live outside the repo.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","clusterBkg":"#0b1220","clusterBorder":"#334155","titleColor":"#38bdf8","edgeLabelBackground":"#1e293b"}}}%%
+%%{init: {"theme":"neo","look":"neo"}}%%
 flowchart TB
   subgraph MAC["💻 Your Mac — everything runs on 127.0.0.1"]
     direction LR
@@ -103,9 +103,9 @@ flowchart TB
   CERTSH -- "TXT record" --> DUCK
   CERTSH -- "DNS-01 challenge" --> LE
   SITE -. "git push" .-> GH
-  classDef cloud fill:#1e1b4b,stroke:#a78bfa,color:#ede9fe,stroke-width:2px
-  classDef local fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
-  classDef secret fill:#3b0764,stroke:#f472b6,color:#fce7f3,stroke-width:2px
+  classDef cloud fill:#f5f3ff,stroke:#a78bfa,color:#4c1d95,stroke-width:1.5px
+  classDef local fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a,stroke-width:1.5px
+  classDef secret fill:#fdf2f8,stroke:#f472b6,color:#831843,stroke-width:1.5px
   class DUCK,LE,GH cloud
   class BROWSER,NGINX,SITE,CERTSH local
   class SECRETS secret
@@ -122,8 +122,8 @@ flowchart TB
 For `hello.test` the same "this computer" answer comes from a line in `/etc/hosts` instead (`127.0.0.1 hello.test`). Your Mac checks that file first, before asking public DNS.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","edgeLabelBackground":"#1e293b"}}}%%
-flowchart LR
+%%{init: {"theme":"neo","look":"neo"}}%%
+flowchart TB
   B["🌐 Browser asks:<br/>where is<br/>trigas-hello.duckdns.org?"]
   B --> H{"📝 /etc/hosts<br/>has it?"}
   H -- "yes, e.g. hello.test<br/>(added with sudo)" --> LO
@@ -132,10 +132,10 @@ flowchart LR
   LO --> NG["⚙️ nginx<br/>listens only on 127.0.0.1"]
   NG --> OK["✅ Trusted padlock<br/>real cert for a<br/>real public name"]
   X["🧑‍💻 Anyone else<br/>looks up the name"] -. "same answer:<br/>127.0.0.1" .-> XX["❌ reaches THEIR<br/>own machine,<br/>never yours"]
-  classDef cloud fill:#1e1b4b,stroke:#a78bfa,color:#ede9fe,stroke-width:2px
-  classDef local fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
-  classDef good fill:#052e16,stroke:#4ade80,color:#dcfce7,stroke-width:2px
-  classDef bad fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:2px
+  classDef cloud fill:#f5f3ff,stroke:#a78bfa,color:#4c1d95,stroke-width:1.5px
+  classDef local fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a,stroke-width:1.5px
+  classDef good fill:#f0fdf4,stroke:#4ade80,color:#14532d,stroke-width:1.5px
+  classDef bad fill:#fef2f2,stroke:#f87171,color:#7f1d1d,stroke-width:1.5px
   class DNS cloud
   class B,H,LO,NG local
   class OK good
@@ -155,7 +155,7 @@ dscacheutil -q host -a name trigas-hello.duckdns.org   # what this Mac actually 
 Let's Encrypt never connects to your Mac. It only checks a temporary DNS record that `cert.sh` publishes through the DuckDNS API.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","actorBkg":"#0f172a","actorBorder":"#38bdf8","actorTextColor":"#e2e8f0","actorLineColor":"#475569","signalColor":"#94a3b8","signalTextColor":"#94a3b8","noteBkgColor":"#1e1b4b","noteBorderColor":"#a78bfa","noteTextColor":"#ede9fe","labelBoxBkgColor":"#0f172a","sequenceNumberColor":"#0f172a"}}}%%
+%%{init: {"theme":"neo","look":"neo"}}%%
 sequenceDiagram
   autonumber
   box rgba(56,189,248,0.10) 💻 Your Mac
@@ -182,7 +182,7 @@ sequenceDiagram
 Every request passes these checks in nginx. Only a normal page request gets through, and it gets the security headers.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","edgeLabelBackground":"#1e293b"}}}%%
+%%{init: {"theme":"neo","look":"neo"}}%%
 flowchart TB
   REQ(["🌐 Request"]) --> PORT{"Which port?"}
   PORT -- ":8080 HTTP" --> H1{"Known name?"}
@@ -200,10 +200,10 @@ flowchart TB
   HID -- no --> FILE{"File exists?"}
   FILE -- no --> R404["📄 custom 404"]
   FILE -- yes --> OK["✅ 200 + security headers<br/>HSTS · CSP · nosniff · no-referrer"]
-  classDef local fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
-  classDef good fill:#052e16,stroke:#4ade80,color:#dcfce7,stroke-width:2px
-  classDef bad fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:2px
-  classDef info fill:#1e1b4b,stroke:#a78bfa,color:#ede9fe,stroke-width:2px
+  classDef local fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a,stroke-width:1.5px
+  classDef good fill:#f0fdf4,stroke:#4ade80,color:#14532d,stroke-width:1.5px
+  classDef bad fill:#fef2f2,stroke:#f87171,color:#7f1d1d,stroke-width:1.5px
+  classDef info fill:#f5f3ff,stroke:#a78bfa,color:#4c1d95,stroke-width:1.5px
   class REQ,PORT,H1,SNI,TLS,RATE,METH,HID,FILE local
   class OK good
   class X444,XTLS,X429,X403,X403B bad
@@ -212,7 +212,7 @@ flowchart TB
 
 ## What's inside
 
-```
+```text
 helloworld_claude/
 ├── README.md                  # this file (also the GitHub Pages home page)
 ├── _config.yml                # Jekyll settings for GitHub Pages
@@ -235,7 +235,7 @@ helloworld_claude/
 Stored outside the repo, never committed:
 
 | Path | What |
-|---|---|
+| --- | --- |
 | `~/.config/helloworld_claude/duckdns.env` | Your DuckDNS name and token (private, `chmod 600`) |
 | `~/.config/helloworld_claude/letsencrypt/` | Your certificate and its private key |
 | `nginx/logs/`, `nginx/run/` | Logs, process file and the generated site config (git-ignored) |
@@ -306,7 +306,7 @@ Let's Encrypt certificates last 90 days. Renew any time; it only does something 
 ### Commands
 
 | Command | What it does |
-|---|---|
+| --- | --- |
 | `./serve.sh start` | Start, or reload if already running. HTTPS if a certificate exists, otherwise HTTP |
 | `./serve.sh start http` / `https` | Force a mode |
 | `./serve.sh stop` / `reload` / `status` | Stop / reload config / show mode and process |
@@ -344,7 +344,7 @@ What the setup does, and why:
 ### Response headers
 
 | Header | Protects against |
-|---|---|
+| --- | --- |
 | `Strict-Transport-Security` | Downgrade to HTTP. The browser uses HTTPS only for 1 year (HTTPS mode only) |
 | `Content-Security-Policy` | Injected scripts and content: only this site's CSS and images may load, and no scripts, forms or frames |
 | `X-Frame-Options: DENY` | Clickjacking (the page being framed by another site) |

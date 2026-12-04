@@ -75,9 +75,37 @@
 .main-content thead:not(:has(th:not(:empty))) { display: none; }  /* hide empty header rows */
 .main-content pre { overflow-x: auto; }
 
-/* Diagrams scale with the column */
+/* Diagrams: natural size, centred; shrink (never grow) to fit narrow windows.
+   Mermaid itself caps each SVG at its natural width. */
 .mermaid { margin: 1.5rem 0; text-align: center; overflow-x: auto; }
-.mermaid svg { max-width: 100% !important; height: auto; }
+.mermaid svg { height: auto; }
+
+/* Dark mode: follows the browser / operating system setting */
+@media (prefers-color-scheme: dark) {
+  :root { --line: #30363d; --accent: #3fb950; --accent-2: #58a6ff; color-scheme: dark; }
+  body { background: #0d1117; color: #c9d1d9; }
+  .page-header { background-image: linear-gradient(120deg, #0f3460, #0e6e4a); }
+  .main-content { color: #c9d1d9; }
+  .main-content h1, .main-content h2, .main-content h3,
+  .main-content h4, .main-content h5, .main-content h6 { color: #3fb950; }
+  .main-content a { color: #58a6ff; }
+  .main-content code { background: #161b22; color: #c9d1d9; }
+  .main-content pre { background: #161b22; border-color: #30363d; color: #c9d1d9; }
+  .main-content pre code { background: transparent; }
+  .main-content table th, .main-content table td { border-color: #30363d; }
+  .main-content table tr:nth-child(even) td { background: #11161d; }
+  .main-content blockquote { color: #8b949e; border-left-color: #30363d; }
+  .main-content hr { background: #30363d; }
+  .site-footer { border-top-color: #30363d; }
+  .site-footer-owner, .site-footer-credits { color: #8b949e; }
+  .toc { background: #010409; }
+  .toc-title { color: #8b949e; }
+  .toc a { color: #c9d1d9; }
+  .toc li.h3 a { color: #8b949e; }
+  .toc a:hover { background: #161b22; }
+  .toc a.active { background: #0f2a1d; color: #58a6ff; }
+  .toc-toggle { background: #161b22 !important; color: #c9d1d9; }
+}
 
 /* Narrow screens: one column, navigation behind a button */
 .toc-toggle { display: none; }
