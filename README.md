@@ -51,25 +51,25 @@ Claude Code did every blue step. The two amber steps needed you, because they in
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","clusterBkg":"#0b1220","clusterBorder":"#334155","titleColor":"#38bdf8","edgeLabelBackground":"#1e293b"}}}%%
-flowchart LR
+flowchart TB
   subgraph P1["① Hello World"]
-    direction TB
+    direction LR
     A1["🍺 brew install nginx"] --> A2["📄 page + nginx.conf"] --> A3["▶️ serve.sh · tested"]
   end
   subgraph P2["② GitHub"]
-    direction TB
+    direction LR
     B1["🔑 gh auth login"] --> B2["🐙 git init · commit"] --> B3["☁️ gh repo create · push"]
   end
   subgraph P3["③ Website"]
-    direction TB
+    direction LR
     C1["📝 README + _config.yml"] --> C2["🔓 repo made public"] --> C3["🌍 GitHub Pages on"]
   end
   subgraph P4["④ Hardening"]
-    direction TB
+    direction LR
     D1["🛡️ TLS · headers · limits"] --> D2["🧪 test with throwaway cert"] --> D3["📚 README security docs"]
   end
   subgraph P5["⑤ Real HTTPS"]
-    direction TB
+    direction LR
     E1["🦆 DuckDNS name + token"] --> E2["🔁 DNS → 127.0.0.1"] --> E3["🧪 staging cert"] --> E4["🔒 real cert · HTTPS on"]
   end
   P1 ==> P2 ==> P3 ==> P4 ==> P5
