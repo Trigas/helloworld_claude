@@ -2,6 +2,13 @@
 
 A small sandbox for learning to build things with [Claude Code](https://claude.com/claude-code), one small step at a time.
 
+| | |
+|---|---|
+| 🌍 **Project website** (GitHub Pages) | **[https://trigas.github.io/helloworld_claude/](https://trigas.github.io/helloworld_claude/)** |
+| 👋 **Hello World page** on the website | [https://trigas.github.io/helloworld_claude/site/](https://trigas.github.io/helloworld_claude/site/) |
+| 🐙 **Source code** | [https://github.com/Trigas/helloworld_claude](https://github.com/Trigas/helloworld_claude) |
+| 🔒 **Local HTTPS server** (only on the owner's Mac) | [https://trigas-hello.duckdns.org:8443](https://trigas-hello.duckdns.org:8443) |
+
 It serves a **Hello, World!** page with nginx on this Mac. It works in two modes:
 
 - **HTTP:** `http://hello.test:8080`, no setup beyond nginx. Used until a certificate exists.
@@ -32,6 +39,176 @@ The project's own installation, on the owner's Mac:
 | 3 Dec 2026 | Hello World page served by nginx at `http://hello.test:8080` |
 | 3 Dec 2026 | Published on GitHub; GitHub Pages site turned on |
 | 4 Dec 2026 | nginx hardened; HTTPS added with a DuckDNS name and a Let's Encrypt certificate |
+| 4 Dec 2026 | Visual walkthrough diagrams added |
+
+## How it was built: a visual walkthrough
+
+Five diagrams explaining what was done and how the pieces fit together. Colours: 🟦 runs on your Mac · 🟪 internet services · 🟩 allowed · 🟥 blocked · 🟨 steps you did yourself.
+
+### 1 · The steps, in order
+
+Claude Code did every blue step. The two amber steps needed you, because they involve signing in to an account.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","clusterBkg":"#0b1220","clusterBorder":"#334155","titleColor":"#38bdf8","edgeLabelBackground":"#1e293b"}}}%%
+flowchart LR
+  subgraph P1["① Hello World"]
+    direction TB
+    A1["🍺 brew install nginx"] --> A2["📄 page + nginx.conf"] --> A3["▶️ serve.sh · tested"]
+  end
+  subgraph P2["② GitHub"]
+    direction TB
+    B1["🔑 gh auth login"] --> B2["🐙 git init · commit"] --> B3["☁️ gh repo create · push"]
+  end
+  subgraph P3["③ Website"]
+    direction TB
+    C1["📝 README + _config.yml"] --> C2["🔓 repo made public"] --> C3["🌍 GitHub Pages on"]
+  end
+  subgraph P4["④ Hardening"]
+    direction TB
+    D1["🛡️ TLS · headers · limits"] --> D2["🧪 test with throwaway cert"] --> D3["📚 README security docs"]
+  end
+  subgraph P5["⑤ Real HTTPS"]
+    direction TB
+    E1["🦆 DuckDNS name + token"] --> E2["🔁 DNS → 127.0.0.1"] --> E3["🧪 staging cert"] --> E4["🔒 real cert · HTTPS on"]
+  end
+  P1 ==> P2 ==> P3 ==> P4 ==> P5
+  classDef you fill:#451a03,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  classDef claude fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
+  class A1,A2,A3,B2,B3,C1,C2,C3,D1,D2,D3,E2,E3,E4 claude
+  class B1,E1 you
+```
+
+### 2 · Architecture: what runs where
+
+Everything that serves the page runs on your Mac. The internet is only used to prove you own the name (DuckDNS and Let's Encrypt) and to publish the code (GitHub). Secrets (pink) live outside the repo.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","clusterBkg":"#0b1220","clusterBorder":"#334155","titleColor":"#38bdf8","edgeLabelBackground":"#1e293b"}}}%%
+flowchart TB
+  subgraph MAC["💻 Your Mac — everything runs on 127.0.0.1"]
+    direction LR
+    BROWSER["🌐 Browser"] == "HTTPS · TLS 1.3" ==> NGINX["⚙️ nginx<br/>:8080 → :8443"]
+    NGINX --> SITE["📄 site/<br/>index.html · style.css"]
+    NGINX -. "reads cert" .-> SECRETS["🔐 ~/.config/helloworld_claude<br/>DuckDNS token · TLS key"]
+    CERTSH["🤖 cert.sh<br/>certbot via uvx"] -. "saves cert" .-> SECRETS
+  end
+  subgraph NET["☁️ Internet — free public services"]
+    direction LR
+    DUCK["🦆 DuckDNS<br/>trigas-hello → 127.0.0.1"]
+    LE["🔒 Let's Encrypt<br/>certificate authority"]
+    GH["🐙 GitHub<br/>repo + Pages website"]
+  end
+  BROWSER -- "DNS lookup" --> DUCK
+  CERTSH -- "TXT record" --> DUCK
+  CERTSH -- "DNS-01 challenge" --> LE
+  SITE -. "git push" .-> GH
+  classDef cloud fill:#1e1b4b,stroke:#a78bfa,color:#ede9fe,stroke-width:2px
+  classDef local fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
+  classDef secret fill:#3b0764,stroke:#f472b6,color:#fce7f3,stroke-width:2px
+  class DUCK,LE,GH cloud
+  class BROWSER,NGINX,SITE,CERTSH local
+  class SECRETS secret
+```
+
+### 3 · The trick: a public name that points back to your own Mac
+
+`127.0.0.1` is the **loopback** address: on every computer it means "this computer". Normally a public DNS name points to a server's internet address. Here the DuckDNS record is deliberately set to `127.0.0.1`.
+
+- **For your Mac:** the public name `trigas-hello.duckdns.org` leads straight back to the nginx running on it, without editing `/etc/hosts` and without opening anything to the internet.
+- **For Let's Encrypt:** the name is real and publicly registered, so it will certify it.
+- **For everyone else:** the name also leads back to *their own* computer, so nobody else can ever reach your server through it.
+
+For `hello.test` the same "this computer" answer comes from a line in `/etc/hosts` instead (`127.0.0.1 hello.test`). Your Mac checks that file first, before asking public DNS.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","edgeLabelBackground":"#1e293b"}}}%%
+flowchart LR
+  B["🌐 Browser asks:<br/>where is<br/>trigas-hello.duckdns.org?"]
+  B --> H{"📝 /etc/hosts<br/>has it?"}
+  H -- "yes, e.g. hello.test<br/>(added with sudo)" --> LO
+  H -- "no" --> DNS["🦆 Public DNS<br/>DuckDNS A record<br/>= 127.0.0.1"]
+  DNS -- "answer: 127.0.0.1" --> LO["🔁 127.0.0.1 = loopback<br/>always means<br/>THIS computer"]
+  LO --> NG["⚙️ nginx<br/>listens only on 127.0.0.1"]
+  NG --> OK["✅ Trusted padlock<br/>real cert for a<br/>real public name"]
+  X["🧑‍💻 Anyone else<br/>looks up the name"] -. "same answer:<br/>127.0.0.1" .-> XX["❌ reaches THEIR<br/>own machine,<br/>never yours"]
+  classDef cloud fill:#1e1b4b,stroke:#a78bfa,color:#ede9fe,stroke-width:2px
+  classDef local fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
+  classDef good fill:#052e16,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  classDef bad fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:2px
+  class DNS cloud
+  class B,H,LO,NG local
+  class OK good
+  class X,XX bad
+```
+
+To set or check the record yourself:
+
+```bash
+./cert.sh dns                                  # DuckDNS API: set the A record to 127.0.0.1
+dig +short trigas-hello.duckdns.org            # → 127.0.0.1 (public DNS)
+dscacheutil -q host -a name trigas-hello.duckdns.org   # what this Mac actually resolves
+```
+
+### 4 · Getting the certificate (DNS-01 challenge)
+
+Let's Encrypt never connects to your Mac. It only checks a temporary DNS record that `cert.sh` publishes through the DuckDNS API.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","actorBkg":"#0f172a","actorBorder":"#38bdf8","actorTextColor":"#e2e8f0","actorLineColor":"#475569","signalColor":"#94a3b8","signalTextColor":"#94a3b8","noteBkgColor":"#1e1b4b","noteBorderColor":"#a78bfa","noteTextColor":"#ede9fe","labelBoxBkgColor":"#0f172a","sequenceNumberColor":"#0f172a"}}}%%
+sequenceDiagram
+  autonumber
+  box rgba(56,189,248,0.10) 💻 Your Mac
+    participant C as 🤖 cert.sh + certbot
+  end
+  box rgba(167,139,250,0.10) ☁️ Internet
+    participant LE as 🔒 Let's Encrypt
+    participant D as 🦆 DuckDNS
+  end
+  C->>LE: Certificate for trigas-hello.duckdns.org, please
+  LE-->>C: Prove you own it: publish this secret in DNS
+  C->>D: Set TXT record (API + 🔐 token)
+  Note over C,D: wait 60 s for DNS to spread
+  C->>LE: Ready, check now
+  LE->>D: Look up the TXT record
+  D-->>LE: secret value ✔
+  LE-->>C: ✅ Signed certificate (90 days)
+  C->>D: Remove the TXT record
+  Note over C: Your Mac was never contacted:<br/>no open ports needed
+```
+
+### 5 · A request through the security layers
+
+Every request passes these checks in nginx. Only a normal page request gets through, and it gets the security headers.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Inter, system-ui, sans-serif","primaryColor":"#0f172a","primaryTextColor":"#e2e8f0","primaryBorderColor":"#38bdf8","lineColor":"#64748b","edgeLabelBackground":"#1e293b"}}}%%
+flowchart TB
+  REQ(["🌐 Request"]) --> PORT{"Which port?"}
+  PORT -- ":8080 HTTP" --> H1{"Known name?"}
+  H1 -- no --> X444["⛔ 444 · connection dropped"]
+  H1 -- yes --> R301["↪️ 301 · redirect to HTTPS"]
+  PORT -- ":8443 HTTPS" --> SNI{"Known name?"}
+  SNI -- no --> XTLS["⛔ TLS handshake refused"]
+  SNI -- yes --> TLS["🔒 TLS 1.2/1.3<br/>X25519MLKEM768"]
+  TLS --> RATE{"Over 10 req/s?"}
+  RATE -- yes --> X429["⛔ 429 · too many requests"]
+  RATE -- no --> METH{"GET or HEAD?"}
+  METH -- no --> X403["⛔ 403 · method blocked"]
+  METH -- yes --> HID{"Hidden file?<br/>.env .git …"}
+  HID -- yes --> X403B["⛔ 403 · denied"]
+  HID -- no --> FILE{"File exists?"}
+  FILE -- no --> R404["📄 custom 404"]
+  FILE -- yes --> OK["✅ 200 + security headers<br/>HSTS · CSP · nosniff · no-referrer"]
+  classDef local fill:#0f172a,stroke:#38bdf8,color:#e2e8f0,stroke-width:2px
+  classDef good fill:#052e16,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  classDef bad fill:#450a0a,stroke:#f87171,color:#fee2e2,stroke-width:2px
+  classDef info fill:#1e1b4b,stroke:#a78bfa,color:#ede9fe,stroke-width:2px
+  class REQ,PORT,H1,SNI,TLS,RATE,METH,HID,FILE local
+  class OK good
+  class X444,XTLS,X429,X403,X403B bad
+  class R301,R404 info
+```
 
 ## What's inside
 
