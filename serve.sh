@@ -45,13 +45,25 @@ app_running() { [[ -f "$API_PID" ]] && kill -0 "$(cat "$API_PID")" 2>/dev/null; 
 
 start_app() {
   app_running && return 0
-  (cd "$ROOT/api" && uv sync --frozen --no-editable --quiet) || die "uv sync failed"
+  # --reinstall-package: always install the current code (the version number
+  # doesn't change between edits, so uv would otherwise keep the old copy).
+  (cd "$ROOT/api" && uv sync --frozen --no-editable --reinstall-package hello-api --quiet) || die "uv sync failed"
   rm -f "$API_SOCK"
-  # umask 077: the socket is created readable/writable by you only.
+  # Started in a locked-down way:
+  #  - umask 077: files it creates are private to you
+  #  - ulimit -c 0: no core dumps (they could contain memory contents)
+  #  - env -i: a minimal environment, so API keys or tokens in your shell
+  #    are never visible to the app
+  #  - uvicorn limits: max 20 simultaneous requests, short keep-alive,
+  #    small connection backlog
   ( umask 077
+    ulimit -c 0
     cd "$ROOT/api"
-    nohup .venv/bin/uvicorn hello_api.app:app --uds "$API_SOCK" \
-      --no-server-header --log-level warning >> "$ROOT/nginx/logs/api.log" 2>&1 &
+    nohup env -i HOME="$HOME" PATH="/usr/bin:/bin" LANG="en_US.UTF-8" PYTHONDONTWRITEBYTECODE=1 \
+      .venv/bin/uvicorn hello_api.app:app --uds "$API_SOCK" \
+      --no-server-header --no-date-header --log-level warning \
+      --limit-concurrency 20 --backlog 64 --timeout-keep-alive 5 --timeout-graceful-shutdown 5 \
+      >> "$ROOT/nginx/logs/api.log" 2>&1 &
     echo $! > "$API_PID" )
   for _ in $(seq 50); do
     # uvicorn makes the socket world-writable (0666); the run/ folder is already
@@ -108,7 +120,7 @@ case "${1:-}" in
       echo "nginx:      stopped"
     fi
     if app_running; then
-      health="$(curl -s --max-time 2 --unix-socket "$API_SOCK" http://localhost/api/health || true)"
+      health="$(curl -s --max-time 2 --unix-socket "$API_SOCK" -H "Host: hello-api.internal" http://localhost/api/health || true)"
       echo "Python app: running (pid $(cat "$API_PID")) ${health:-no answer}"
     else
       echo "Python app: stopped"

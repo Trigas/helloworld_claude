@@ -43,6 +43,7 @@ The project's own installation, on the owner's Mac:
 | 4 Dec 2026 | nginx hardened; HTTPS added with a DuckDNS name and a Let's Encrypt certificate |
 | 4 Dec 2026 | Visual walkthrough diagrams added |
 | 4 Dec 2026 | Python app (uv + FastAPI) behind nginx as a reverse proxy; hidden `/twilight` page |
+| 4 Dec 2026 | Reverse proxy hardened: allowlist, header sanitising, stricter limits, locked-down app; `scripts/check-proxy.sh` |
 
 ## How it was built: a visual walkthrough
 
@@ -246,7 +247,9 @@ helloworld_claude/
 ├── _config.yml                # Jekyll settings for GitHub Pages
 ├── serve.sh                   # start / stop / status nginx and the Python app
 ├── cert.sh                    # get and renew the HTTPS certificate
-├── scripts/common.sh          # settings shared by the two scripts
+├── scripts/
+│   ├── common.sh              # settings shared by serve.sh and cert.sh
+│   └── check-proxy.sh         # probes the reverse proxy for weaknesses
 ├── api/                       # the Python app (a uv project)
 │   ├── pyproject.toml, uv.lock
 │   ├── src/hello_api/
@@ -273,7 +276,7 @@ Stored outside the repo, never committed:
 | --- | --- |
 | `~/.config/helloworld_claude/duckdns.env` | Your DuckDNS name and token (private, `chmod 600`) |
 | `~/.config/helloworld_claude/letsencrypt/` | Your certificate and its private key |
-| `nginx/logs/`, `nginx/run/` | Logs (including `api.log`), process files, the app's socket and the generated site config (git-ignored) |
+| `nginx/logs/`, `nginx/run/` | Logs (including `api.log` and `proxy.log`), process files, the app's socket and the generated site config (git-ignored) |
 | `api/.venv/` | The Python app's environment, created by uv (git-ignored) |
 
 ## Quick start: HTTP
@@ -292,7 +295,7 @@ echo "127.0.0.1 hello.test" | sudo tee -a /etc/hosts    # one time: hostname →
 
 `/twilight` isn't linked from anywhere. Open it directly and a small Python app answers with a different page: **"Hello World !!! welcome to the twilight zone"**, plus the time it was rendered, so you can see it's generated fresh on each visit.
 
-**Why put nginx in front of Python?** nginx is the only front door. It handles HTTPS, security headers, rate limits and static files, and passes only `/twilight` and `/api/…` to Python. That's how most real web apps and AI services are deployed: the app only has to answer requests, and nginx protects it. See [diagram 6](#6--the-hidden-page-nginx-as-a-reverse-proxy).
+**Why put nginx in front of Python?** nginx is the only front door. It handles HTTPS, security headers, rate limits and static files, and passes only `/twilight` and `/api/health` to Python. That's how most real web apps and AI services are deployed: the app only has to answer requests, and nginx protects it. See [diagram 6](#6--the-hidden-page-nginx-as-a-reverse-proxy).
 
 | Path | Served by | What |
 | --- | --- | --- |
@@ -310,7 +313,7 @@ uv run hello-api              # run it alone on http://127.0.0.1:8000 for quick 
 cd .. && ./serve.sh restart-app   # load your changes behind nginx
 ```
 
-The app's log is `nginx/logs/api.log`. If the app isn't running, nginx shows a short "not running" page instead of an error.
+The app's log is `nginx/logs/api.log`, and nginx logs every request it passes to the app in `nginx/logs/proxy.log`. If the app isn't running or fails, nginx shows a short "not available" page instead of an error. To check the protections, run `./scripts/check-proxy.sh`.
 
 ## HTTPS with a real, free certificate
 
@@ -427,15 +430,47 @@ The CSS is in its own file instead of inline, which is what lets the Content-Sec
 - **No version leak:** the `Server` header and error pages show `nginx` with no version (`server_tokens off`). There are no directory listings, and the 404 page is custom.
 - **No following symlinks to files you don't own:** `disable_symlinks if_not_owner`.
 
-### The Python app
+### The reverse proxy (nginx → Python)
+
+nginx treats the Python app as something to protect, and also as something not to trust blindly. Settings: [nginx/snippets/proxy-api.conf](nginx/snippets/proxy-api.conf) and the `location` blocks in [static-site.conf](nginx/snippets/static-site.conf).
+
+#### What can reach the app
 
 - **No network port:** the app listens on a Unix socket in `nginx/run/` (folder `700`, socket `600`), so only nginx, running as you, can talk to it.
-- **Only exact paths reach it:** `/twilight` (exact match, so `/twilight/anything` is a normal 404) and `/api/…`. Only `GET` and `HEAD` are allowed.
-- **Same protection as the static files:** HTTPS, security headers and rate limits are all applied by nginx in front of it.
-- **Short timeouts:** nginx gives up after 2 s connecting and 10 s waiting, so a stuck app can't tie up the server.
-- **Nothing advertised:** no auto-generated API docs (`/docs` and `/openapi.json` are off) and no `Server` header from the app.
-- **Safe output:** every value put into the page is HTML-escaped, and dynamic pages are sent with `Cache-Control: no-store`.
-- **Installed as a copy, not a link:** `serve.sh` uses `uv sync --no-editable`, so the server runs exactly the synced code. It also avoids a macOS quirk where files under `~/Documents` get a "hidden" flag that Python then skips.
+- **Allowlist of exact paths:** only `/twilight` and `/api/health` are passed on. Anything else, like `/api/other`, `/twilight/x` or `/docs`, is answered by nginx's own 404 and never reaches Python.
+- **Normalised paths:** nginx forwards the exact path it matched, never the client's raw spelling, so tricks like `/api/../twilight` can't confuse the app.
+- **Only `GET` and `HEAD`, with no query string and no body:** query strings are dropped and request bodies are never forwarded.
+
+#### What the app is told
+
+- **A fixed internal host name:** nginx always sends `Host: hello-api.internal`, and the app rejects any other (`400`). Something that bypasses nginx and talks to the socket directly is refused.
+- **Who really asked:** nginx sets `X-Real-IP`, `X-Forwarded-For` and `X-Forwarded-Proto` itself, overwriting anything a client sends. Headers that some frameworks trust (`Forwarded`, `X-Forwarded-Host`, `X-Original-URL`, `X-Rewrite-URL`, and `Proxy` for the "httpoxy" attack) are removed.
+- **No credentials:** `Cookie` and `Authorization` headers are never forwarded, because the app doesn't use them.
+
+#### What comes back
+
+- **The app can't steer nginx:** `X-Accel-*` response headers are ignored. They could otherwise make nginx serve internal files or change its limits.
+- **No leaks:** the app's `Server`, `X-Powered-By` and `Set-Cookie` headers are removed. App errors (500 to 504) are replaced by nginx's own page, so a Python traceback can never reach the browser.
+- **Same protection as static files:** HTTPS, HSTS and all the security headers are added by nginx. Every app response is `Cache-Control: no-store`.
+
+#### Limits
+
+- **Stricter rate limit for Python pages:** 5 requests per second per client (bursts of 10) and 10 connections per client, against 10/s for static files. Blocked requests never reach the app.
+- **At most 20 requests to the app at once** (`max_conns`, plus uvicorn's `--limit-concurrency`).
+- **Short timeouts:** nginx gives up after 2 s connecting and 10 s waiting, so a stuck app can't tie up the server. It never retries.
+- **Small response buffers, never written to disk.**
+
+#### How the app runs
+
+- **Minimal environment:** it starts with only `HOME`, `PATH`, `LANG` and one Python setting (`env -i`), so API keys or tokens in your shell are invisible to it.
+- **No core dumps** (`ulimit -c 0`), and files it creates are private (`umask 077`).
+- **Nothing advertised:** no auto-generated API docs (`/docs` and `/openapi.json` are off), and no `Server` or `Date` header from uvicorn.
+- **Safe output:** every value put into the page is HTML-escaped.
+- **Always the current code, installed as a copy:** `serve.sh` runs `uv sync --no-editable --reinstall-package hello-api`, so the server runs exactly the code in `api/`. That also avoids a macOS quirk where files under `~/Documents` get a "hidden" flag that Python then skips.
+
+**Visibility:** requests passed to the app are also logged to `nginx/logs/proxy.log`, with the app's status and response time.
+
+**Check it:** `./scripts/check-proxy.sh` probes all of this against the running server (17 checks) and fails if any protection is missing.
 
 ### Secrets and supply chain
 

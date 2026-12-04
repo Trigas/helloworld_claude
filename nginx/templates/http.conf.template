@@ -3,7 +3,7 @@
 
 # The Python app, on a private Unix socket (no network port at all).
 upstream hello_api {
-    server unix:__ROOT__/nginx/run/api.sock;
+    server unix:__ROOT__/nginx/run/api.sock max_conns=20;   # cap simultaneous requests to the app
     keepalive 4;
 }
 
