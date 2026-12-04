@@ -62,7 +62,12 @@ if (main && headings.length) {
     active = h;
     const a = links.get(h);
     a.classList.add("active");
-    a.scrollIntoView({ block: "nearest" });
+    // Keep the active link visible by scrolling the sidebar only (never the page).
+    const link = a.getBoundingClientRect();
+    const box = nav.getBoundingClientRect();
+    if (link.top < box.top || link.bottom > box.bottom) {
+      nav.scrollTop += link.top - box.top - box.height / 3;
+    }
   };
   const observer = new IntersectionObserver(
     (entries) => {

@@ -69,6 +69,10 @@
 .main-content > h1:first-child { display: none; }  /* same as the header title */
 .main-content h2, .main-content h3 { scroll-margin-top: 1rem; }
 .main-content table { width: 100%; }
+@media (min-width: 52rem) {
+  .main-content table { display: table; }            /* Cayman uses block: stretch to full width */
+}
+.main-content thead:not(:has(th:not(:empty))) { display: none; }  /* hide empty header rows */
 .main-content pre { overflow-x: auto; }
 
 /* Diagrams scale with the column */
