@@ -1,4 +1,6 @@
-<!-- Added to <head> by the Cayman theme. -->
-<link rel="stylesheet" href="{{ '/assets/css/layout.css' | relative_url }}">
-<script type="module" src="{{ '/assets/js/layout.js' | relative_url }}"></script>
-<script type="module" src="{{ '/assets/js/mermaid-init.js' | relative_url }}"></script>
+<!-- Added to <head> by the Cayman theme.
+     ?v=<build revision> makes browsers fetch fresh files after every deploy. -->
+{%- assign v = site.github.build_revision -%}
+<link rel="stylesheet" href="{{ '/assets/css/layout.css' | relative_url }}?v={{ v }}">
+<script type="module" src="{{ '/assets/js/layout.js' | relative_url }}?v={{ v }}"></script>
+<script type="module" src="{{ '/assets/js/mermaid-init.js' | relative_url }}?v={{ v }}"></script>
