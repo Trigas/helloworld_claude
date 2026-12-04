@@ -91,7 +91,7 @@ The certificate is real and publicly trusted. It is valid for 90 days and renewe
    ./serve.sh start         # → https://trigas-hello.duckdns.org:8443
    ```
 
-`./cert.sh issue --test` gets a certificate from the *test* server, which browsers don't trust. Run the plain `./cert.sh issue` afterwards to get the real one.
+`./cert.sh issue --test` gets a certificate from the *test* server, which browsers don't trust. Run the plain `./cert.sh issue` afterwards to get the real one; it removes the test certificate automatically.
 
 ### Renewing
 

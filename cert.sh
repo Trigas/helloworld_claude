@@ -49,7 +49,13 @@ case "${1:-}" in
   issue)
     need_secrets
     server=()
-    [[ "${2:-}" == "--test" ]] && server=(--test-cert)
+    if [[ "${2:-}" == "--test" ]]; then
+      server=(--test-cert)
+    elif cert_exists && openssl x509 -in "$CERT_DIR/live/$DOMAIN/fullchain.pem" -noout -issuer | grep -qi staging; then
+      # A leftover test certificate would block the real one: remove it first.
+      echo "Removing the test certificate before requesting the real one…"
+      certbot delete --non-interactive --cert-name "$DOMAIN"
+    fi
     certbot certonly ${server[@]+"${server[@]}"} \
       --non-interactive --agree-tos --register-unsafely-without-email \
       --authenticator dns-duckdns \
