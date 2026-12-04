@@ -4,10 +4,34 @@ A small sandbox for learning to build things with [Claude Code](https://claude.c
 
 It serves a **Hello, World!** page with nginx on this Mac. It works in two modes:
 
-- **HTTP:** `http://hello.test:8080`, no setup beyond nginx.
-- **HTTPS:** `https://<your-name>.duckdns.org:8443`, with a **real, free Let's Encrypt certificate**, so there are no browser warnings, even though the server only runs on your own machine.
+- **HTTP:** `http://hello.test:8080`, no setup beyond nginx. Used until a certificate exists.
+- **HTTPS:** `https://<your-name>.duckdns.org:8443`, with a **real, free Let's Encrypt certificate**, so there are no browser warnings, even though the server only runs on your own machine. Once a certificate exists, `http://hello.test:8080` redirects here.
 
 The nginx setup follows current security best practices (see [Security](#security)). Everything nginx needs stays inside this folder, and everything secret stays outside it.
+
+## Current setup
+
+The project's own installation, on the owner's Mac:
+
+| | |
+|---|---|
+| **Live address** | [https://trigas-hello.duckdns.org:8443](https://trigas-hello.duckdns.org:8443) (works only on the Mac running it) |
+| **Mode** | HTTPS, with HTTP redirecting to it |
+| **Certificate** | Let's Encrypt (issuer `YE2`), ECDSA P-256, for `trigas-hello.duckdns.org` |
+| **Issued / expires** | 4 Dec 2026 / **3 Mar 2027** |
+| **Renew from** | 1 Feb 2027 (`./cert.sh renew`, which does nothing before then) |
+| **DNS** | DuckDNS record `trigas-hello` → `127.0.0.1` |
+| **Verified** | Trusted certificate (verify code 0), TLS 1.3, HTTP/2, `X25519MLKEM768` key exchange |
+
+`trigas-hello.duckdns.org` points to `127.0.0.1`, which always means "the computer you're on", so the link opens nothing on any other machine. To run your own copy, follow [HTTPS with a real, free certificate](#https-with-a-real-free-certificate) with your own DuckDNS name.
+
+### History
+
+| Date | Change |
+|---|---|
+| 3 Dec 2026 | Hello World page served by nginx at `http://hello.test:8080` |
+| 3 Dec 2026 | Published on GitHub; GitHub Pages site turned on |
+| 4 Dec 2026 | nginx hardened; HTTPS added with a DuckDNS name and a Let's Encrypt certificate |
 
 ## What's inside
 
